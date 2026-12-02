@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EDUVERSE — The Ultimate Study App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Nunito & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Nunito', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    animation: {
+                        'pop': 'pop 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+                        'float': 'float 3.8s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.96)', opacity: 0 },
+                            '100%': { transform: 'scale(1)', opacity: 1 },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-5px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        html.light body {
+            background: linear-gradient(180deg, #f0f9ff 0%, #f8fafc 45%, #f0fdf4 100%);
+            color: #1e293b;
+        }
+        html.dark body {
+            background: #0b1120;
+            color: #e2e8f0;
+        }
+
+        .study-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.06);
+            transition: all 0.2s ease;
+        }
+        html.dark .study-card {
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.45);
+        }
+
+        .btn-action {
+            transition: all 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .btn-action:hover:not(:disabled) {
+            transform: translateY(-1.5px);
+        }
+        .btn-action:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        /* Tarjeta giratoria Flashcard 3D */
+        .flashcard-scene {
+            perspective: 1100px;
+        }
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-style: preserve-3d;
+        }
+        .flashcard-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .flashcard-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Respuestas de examen limpias */
+        .exam-opt {
+            border: 2px solid #e2e8f0;
+            transition: all 0.14s ease;
+        }
+        html.dark .exam-opt {
+            border-color: #334155;
+        }
+        .exam-opt:hover:not(:disabled) {
+            border-color: #0ea5e9;
+            background: rgba(14, 165, 233, 0.07);
+        }
+        .exam-opt.correct {
+            border-color: #10b981 !important;
+            background: rgba(16, 185, 129, 0.14) !important;
+        }
+        .exam-opt.wrong {
+            border-color: #f43f5e !important;
+            background: rgba(244, 63, 94, 0.14) !important;
+        }
+
+        button, input, select, textarea { touch-action: manipulation; }
+        button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 3px solid rgba(14,165,233,.45);
+            outline-offset: 2px;
+        }
+        .study-card { min-width: 0; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+        }
+
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        html.dark ::-webkit-scrollbar-thumb { background: #334155; }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
+
+    <!-- Notificaciones Toast -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- =====================================================================
+         MENÚ LATERAL EN PC / TABLET HORIZONTAL
+    ====================================================================== -->
+    <aside class="hidden lg:flex lg:w-68 xl:w-72 flex-col justify-between shrink-0 border-r border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-5 sticky top-0 h-screen z-30">
+        <div class="space-y-6 overflow-y-auto pr-1">
+            <!-- Marca -->
+            <div onclick="App.navigate('dashboard')" class="flex items-center gap-3 cursor-pointer">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-emerald-500 text-white flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-graduation-cap text-xl"></i>
+                </div>
+                <div>
+                    <span class="font-display font-black text-xl tracking-tight block leading-none">
+                        EDU<span class="text-sky-500">VERSE</span>
+                    </span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Ultimate Study App</span>
+                </div>
+            </div>
+
+            <!-- Enlaces Principales -->
+            <nav class="space-y-1">
+                <button onclick="App.navigate('dashboard')" id="side-dashboard" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm bg-sky-500 text-white shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-house w-5 text-center"></i> Inicio Inteligente
+                </button>
+                <button onclick="App.navigate('tutor')" id="side-tutor" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-robot w-5 text-center text-sky-500"></i> Tutor con IA
+                </button>
+                <button onclick="App.navigate('subjects')" id="side-subjects" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-book-open w-5 text-center text-emerald-500"></i> Materias (10)
+                </button>
+                <button onclick="App.navigate('tasks')" id="side-tasks" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-calendar-check w-5 text-center text-amber-500"></i> Tareas y Calendario
+                </button>
+                <button onclick="App.navigate('exams')" id="side-exams" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-file-pen w-5 text-center text-rose-500"></i> Modo Exámenes
+                </button>
+                <button onclick="App.navigate('flashcards')" id="side-flashcards" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-layer-group w-5 text-center text-indigo-500"></i> Flashcards
+                </button>
+                <button onclick="App.navigate('notes')" id="side-notes" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-diagram-project w-5 text-center text-violet-500"></i> Resúmenes y Esquemas
+                </button>
+                <button onclick="App.navigate('pomodoro')" id="side-pomodoro" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-stopwatch w-5 text-center text-teal-500"></i> Pomodoro y Planificador
+                </button>
+                <button onclick="App.navigate('library')" id="side-library" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-folder-open w-5 text-center text-cyan-500"></i> Biblioteca Personal
+                </button>
+                <button onclick="App.navigate('profile')" id="side-profile" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-user-graduate w-5 text-center text-slate-500"></i> Mi Perfil
+                </button>
+            </nav>
+        </div>
+
+        <!-- Tarjeta Inferior de Compañero de Estudio y Modo Oscuro -->
+        <div class="pt-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3">
+            <div class="p-3 rounded-2xl bg-sky-50 dark:bg-slate-800/80 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span id="side-pet-emoji" class="text-2xl animate-float">🦉</span>
+                    <div>
+                        <div class="font-display font-black text-xs" id="side-pet-name">Búho Sabio Nvl 1</div>
+                        <div class="text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                            <span id="side-xp">0</span> XP • 🔥 <span id="side-streak">1</span>d
+                        </div>
+                    </div>
+                </div>
+                <button onclick="App.toggleTheme()" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center cursor-pointer" title="Cambiar Modo Claro / Oscuro">
+                    <i id="theme-icon-desktop" class="fa-solid fa-moon text-slate-700 dark:text-amber-300 text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- =====================================================================
+         BARRA SUPERIOR MÓVIL / TABLET
+    ====================================================================== -->
+    <header class="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between">
+        <div onclick="App.navigate('dashboard')" class="flex items-center gap-2 cursor-pointer">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 text-white flex items-center justify-center">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <span class="font-display font-black text-lg">EDU<span class="text-sky-500">VERSE</span></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-display font-extrabold text-xs">
+                🔥 <span id="mob-streak">1</span>d • <span id="mob-xp">0</span> XP
+            </span>
+            <button onclick="App.toggleTheme()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center cursor-pointer">
+                <i id="theme-icon-mobile" class="fa-solid fa-moon text-slate-700 dark:text-amber-300 text-sm"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         ÁREA DE CONTENIDO PRINCIPAL
+    ====================================================================== -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- =================================================================
+             1. INICIO INTELIGENTE (DASHBOARD)
+        ================================================================== -->
+        <section id="view-dashboard" class="space-y-6 animate-pop">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-display font-black uppercase tracking-wider text-sky-600 dark:text-sky-400">PANEL DE ESTUDIO PERSONALIZADO</span>
+                    <h1 id="dash-greeting" class="font-display font-black text-2xl sm:text-3xl">¡Bienvenido a EDUVERSE!</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Organiza tus deberes, practica con el tutor IA y prepárate para tus exámenes.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="App.navigate('tutor')" class="btn-action px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold text-xs flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-robot"></i> Preguntar al Tutor IA
+                    </button>
+                    <button onclick="App.navigate('exams')" class="btn-action px-4 py-2.5 rounded-2xl bg-emerald-500 text-white font-display font-extrabold text-xs flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-file-pen"></i> Simulacro Rápido
+                    </button>
+                </div>
+            </div>
+
+            <!-- Métricas de Estudio -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="study-card p-4 rounded-2xl">
+                    <span class="text-[11px] font-display font-extrabold text-slate-400 uppercase block">Nivel y Experiencia</span>
+                    <span class="font-display font-black text-xl text-sky-600 dark:text-sky-400">Nivel <span id="dash-level">1</span> • <span id="dash-xp">0</span> XP</span>
+                </div>
+                <div class="study-card p-4 rounded-2xl">
+                    <span class="text-[11px] font-display font-extrabold text-slate-400 uppercase block">Tiempo Estudiado</span>
+                    <span class="font-display font-black text-xl text-emerald-600 dark:text-emerald-400"><span id="dash-minutes">0</span> min</span>
+                </div>
+                <div class="study-card p-4 rounded-2xl">
+                    <span class="text-[11px] font-display font-extrabold text-slate-400 uppercase block">Tareas Pendientes</span>
+                    <span class="font-display font-black text-xl text-amber-600 dark:text-amber-400"><span id="dash-tasks-pending">0</span> activas</span>
+                </div>
+                <div class="study-card p-4 rounded-2xl">
+                    <span class="text-[11px] font-display font-extrabold text-slate-400 uppercase block">Promedio Exámenes</span>
+                    <span class="font-display font-black text-xl text-indigo-600 dark:text-indigo-400"><span id="dash-avg-score">--</span></span>
+                </div>
+            </div>
+
+            <!-- Recomendaciones Inteligentes + Misiones Diarias -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 study-card p-6 rounded-3xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-black text-lg flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-sky-500"></i> Recomendaciones para Hoy
+                        </h2>
+                        <span class="text-[11px] font-display font-bold text-slate-400">Basado en tu progreso</span>
+                    </div>
+                    <div id="dash-recommendations" class="space-y-2.5"></div>
+                </div>
+
+                <div class="lg:col-span-5 study-card p-6 rounded-3xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-black text-lg flex items-center gap-2">
+                            <i class="fa-solid fa-medal text-amber-500"></i> Metas Diarias y Compañero
+                        </h2>
+                        <span id="dash-pet-stage" class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-display font-extrabold text-[11px]">Etapa 1/3</span>
+                    </div>
+                    <div id="dash-daily-missions" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- Accesos Rápidos a Herramientas -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <button onclick="App.navigate('subjects')" class="study-card p-4 rounded-2xl text-left hover:border-emerald-400 cursor-pointer">
+                    <i class="fa-solid fa-book-open text-emerald-500 text-xl mb-2 block"></i>
+                    <div class="font-display font-extrabold text-sm">10 Materias</div>
+                    <div class="text-[11px] text-slate-400">Unidades y guías</div>
+                </button>
+                <button onclick="App.navigate('tasks')" class="study-card p-4 rounded-2xl text-left hover:border-amber-400 cursor-pointer">
+                    <i class="fa-solid fa-calendar-check text-amber-500 text-xl mb-2 block"></i>
+                    <div class="font-display font-extrabold text-sm">Deberes</div>
+                    <div class="text-[11px] text-slate-400">Calendario y entregas</div>
+                </button>
+                <button onclick="App.navigate('flashcards')" class="study-card p-4 rounded-2xl text-left hover:border-indigo-400 cursor-pointer">
+                    <i class="fa-solid fa-layer-group text-indigo-500 text-xl mb-2 block"></i>
+                    <div class="font-display font-extrabold text-sm">Flashcards</div>
+                    <div class="text-[11px] text-slate-400">Repaso espaciado</div>
+                </button>
+                <button onclick="App.navigate('notes')" class="study-card p-4 rounded-2xl text-left hover:border-violet-400 cursor-pointer">
+                    <i class="fa-solid fa-diagram-project text-violet-500 text-xl mb-2 block"></i>
+                    <div class="font-display font-extrabold text-sm">Resúmenes</div>
+                    <div class="text-[11px] text-slate-400">Esquemas y mapas</div>
+                </button>
+                <button onclick="App.navigate('pomodoro')" class="study-card p-4 rounded-2xl text-left hover:border-teal-400 cursor-pointer">
+                    <i class="fa-solid fa-stopwatch text-teal-500 text-xl mb-2 block"></i>
+                    <div class="font-display font-extrabold text-sm">Pomodoro</div>
+                    <div class="text-[11px] text-slate-400">Enfoque 25/5 min</div>
+                </button>
+                <button onclick="App.navigate('library')" class="study-card p-4 rounded-2xl text-left hover:border-cyan-400 cursor-pointer">
+                    <i class="fa-solid fa-folder-open text-cyan-500 text-xl mb-2 block"></i>
+                    <div class="font-display font-extrabold text-sm">Biblioteca</div>
+                    <div class="text-[11px] text-slate-400">Tus PDFs y apuntes</div>
+                </button>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             2. TUTOR CON INTELIGENCIA ARTIFICIAL (PASO A PASO + ARCHIVOS + GEMINI API)
+        ================================================================== -->
+        <section id="view-tutor" class="hidden space-y-5 animate-pop">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="text-xs font-display font-black uppercase tracking-wider text-sky-600 dark:text-sky-400">ASISTENTE PEDAGÓGICO PASO A PASO</span>
+                    <h1 class="font-display font-black text-2xl sm:text-3xl">Tutor con Inteligencia Artificial</h1>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="tutor-level" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-display font-bold text-xs cursor-pointer">
+                        <option value="Primaria / Básico">Nivel: Básico</option>
+                        <option value="Secundaria / Bachillerato" selected>Nivel: Secundaria / Bachillerato</option>
+                        <option value="Universitario">Nivel: Universitario</option>
+                    </select>
+                    <button onclick="TutorEngine.toggleApiConfig()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 font-display font-extrabold text-xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-key text-amber-500"></i>
+                        <span id="tutor-api-status-text">Configurar API IA</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Transparente de Configuración de API Gemini -->
+            <div id="tutor-api-panel" class="hidden study-card p-4 rounded-2xl border-l-4 border-sky-500 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="font-display font-extrabold text-sm">Conexión con Google Gemini API</span>
+                    <span class="text-[11px] text-slate-400">Tu clave se guarda solo en tu navegador</span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Para analizar fotografías complejas, PDFs extensos o resolver cualquier problema abierto en tiempo real con IA generativa, ingresa tu clave de <strong>Google AI Studio (Gemini)</strong>. Sin clave configurada, el tutor funcionará con el <strong>Asistente Pedagógico Local</strong> (resolución algebraica lineal/cuadrática paso a paso y guía de estudio estructurada) sin simular respuestas de servidor.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="password" id="gemini-api-key-input" placeholder="AIzaSy..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                    <button onclick="TutorEngine.saveApiKey()" class="btn-action px-4 py-2 rounded-xl bg-sky-500 text-white font-display font-extrabold text-xs cursor-pointer">Guardar Clave</button>
+                </div>
+            </div>
+
+            <!-- Ventana de Chat Educativo -->
+            <div class="study-card rounded-3xl overflow-hidden flex flex-col h-[520px]">
+                <div id="tutor-messages" class="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-robot text-sm"></i>
+                        </div>
+                        <div class="p-4 rounded-2xl rounded-tl-none bg-sky-50 dark:bg-slate-800 text-xs sm:text-sm space-y-1.5 max-w-2xl">
+                            <div class="font-display font-black text-sky-700 dark:text-sky-400">Tutor EDUVERSE</div>
+                            <p>¡Hola! Estoy listo para ayudarte a <strong>entender cualquier tema paso a paso</strong>. Puedes:</p>
+                            <ul class="list-disc pl-4 space-y-0.5 text-slate-600 dark:text-slate-300">
+                                <li>Escribir una ecuación o problema matemático (ej. <code>2x + 6 = 18</code>) para ver el procedimiento completo.</li>
+                                <li>Pedir ejemplos sencillos de Química, Física, Biología, Historia o Inglés.</li>
+                                <li>Subir una <strong>foto de tu cuaderno, un archivo PDF o texto</strong> para analizarlo.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Archivo Adjunto Previsualizado -->
+                <div id="tutor-attachment-bar" class="hidden px-4 py-2 bg-amber-50 dark:bg-slate-800 border-t border-amber-200 dark:border-slate-700 flex items-center justify-between text-xs">
+                    <span id="tutor-attachment-name" class="font-bold text-amber-800 dark:text-amber-300 truncate"></span>
+                    <button onclick="TutorEngine.clearAttachment()" class="text-rose-500 font-extrabold ml-2 cursor-pointer">Quitar</button>
+                </div>
+
+                <!-- Barra de Entrada -->
+                <form onsubmit="TutorEngine.sendMessage(event)" class="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 flex items-center gap-2">
+                    <label class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 flex items-center justify-center cursor-pointer shrink-0" title="Subir imagen, PDF o documento">
+                        <i class="fa-solid fa-paperclip text-slate-600 dark:text-slate-300"></i>
+                        <input type="file" id="tutor-file-input" accept="image/*,.pdf,.txt,.md" onchange="TutorEngine.handleFileUpload(event)" class="hidden">
+                    </label>
+                    <input type="text" id="tutor-input" placeholder="Escribe tu duda, ejercicio o pega un texto para explicarlo..." class="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:border-sky-500">
+                    <button type="submit" class="btn-action px-4 sm:px-5 py-2.5 rounded-xl bg-sky-500 text-white font-display font-extrabold text-xs sm:text-sm cursor-pointer">
+                        Explicar <i class="fa-solid fa-paper-plane ml-1"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             3. MATERIAS Y ASIGNATURAS (10 MATERIAS CON UNIDADES Y EVALUACIÓN)
+        ================================================================== -->
+        <section id="view-subjects" class="hidden space-y-6 animate-pop">
+            <div>
+                <span class="text-xs font-display font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">PLAN DE ESTUDIOS COMPLETO</span>
+                <h1 class="font-display font-black text-2xl sm:text-3xl">Materias y Asignaturas (10)</h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Selecciona una asignatura para explorar sus unidades temáticas, ejemplos guiados y evaluación.</p>
+            </div>
+
+            <div id="subjects-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5"></div>
+
+            <!-- Panel Detallado de la Materia Seleccionada -->
+            <div id="subject-detail-panel" class="study-card p-6 rounded-3xl space-y-5"></div>
+        </section>
+
+        <!-- =================================================================
+             4. TAREAS, DEBERES Y CALENDARIO ACADÉMICO
+        ================================================================== -->
+        <section id="view-tasks" class="hidden space-y-6 animate-pop">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="text-xs font-display font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">ORGANIZADOR ESCOLAR</span>
+                    <h1 class="font-display font-black text-2xl sm:text-3xl">Tareas, Deberes y Calendario</h1>
+                </div>
+                <select id="tasks-filter-subject" onchange="TasksEngine.render()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-display font-bold text-xs cursor-pointer">
+                    <option value="all">Todas las materias</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Formulario de Nueva Tarea -->
+                <div class="lg:col-span-5 study-card p-5 rounded-3xl space-y-3.5">
+                    <h2 class="font-display font-black text-lg">Registrar Nueva Tarea</h2>
+                    <form onsubmit="TasksEngine.addTask(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-display font-extrabold mb-1">Título de la actividad o deber</label>
+                            <input type="text" id="task-title" required placeholder="Ej. Resolver guía de ecuaciones cuadráticas" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-display font-extrabold mb-1">Materia</label>
+                                <select id="task-subject" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-display font-extrabold mb-1">Fecha de entrega</label>
+                                <input type="date" id="task-due" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-display font-extrabold mb-1">Adjuntar archivo o foto (opcional)</label>
+                            <input type="file" id="task-file" class="w-full text-xs text-slate-500">
+                        </div>
+                        <button type="submit" class="btn-action w-full py-2.5 rounded-xl bg-amber-500 text-white font-display font-extrabold text-xs cursor-pointer">
+                            <i class="fa-solid fa-plus mr-1"></i> Agregar a mi Agenda
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Lista de Tareas y Vista Calendario -->
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="study-card p-5 rounded-3xl space-y-3">
+                        <h2 class="font-display font-black text-lg">Lista de Deberes</h2>
+                        <div id="tasks-list" class="space-y-2.5"></div>
+                    </div>
+
+                    <div class="study-card p-5 rounded-3xl space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-display font-black text-lg">Calendario Académico del Mes</h2>
+                            <span id="calendar-month-label" class="text-xs font-display font-extrabold text-sky-600 dark:text-sky-400"></span>
+                        </div>
+                        <div id="academic-calendar-grid" class="grid grid-cols-7 gap-1.5 text-center text-xs"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             5. MODO EXÁMENES (SIMULACRO + CRONÓMETRO + EXPLICACIÓN AL FALLAR)
+        ================================================================== -->
+        <section id="view-exams" class="hidden space-y-6 animate-pop">
+            <div>
+                <span class="text-xs font-display font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">EVALUACIÓN Y SIMULACROS</span>
+                <h1 class="font-display font-black text-2xl sm:text-3xl">Modo Exámenes</h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Configura tu prueba personalizada. Si fallas una pregunta, recibirás la explicación detallada inmediatamente.</p>
+            </div>
+
+            <!-- Configurador de Examen -->
+            <div id="exam-setup-box" class="study-card p-6 rounded-3xl space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-display font-extrabold mb-1">Asignatura</label>
+                        <select id="exam-subject-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-xs"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-display font-extrabold mb-1">Tipo de Preguntas</label>
+                        <select id="exam-type-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-xs">
+                            <option value="mixed">Mixto (Opción múltiple + V/F + Abierta)</option>
+                            <option value="mc">Opción Múltiple</option>
+                            <option value="tf">Verdadero o Falso</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-display font-extrabold mb-1">Número de Preguntas</label>
+                        <select id="exam-count-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-xs">
+                            <option value="4">4 preguntas (Rápido)</option>
+                            <option value="6" selected>6 preguntas (Estándar)</option>
+                            <option value="8">8 preguntas (Completo)</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="ExamEngine.start()" class="btn-action px-6 py-3 rounded-2xl bg-rose-500 text-white font-display font-black text-sm cursor-pointer">
+                    <i class="fa-solid fa-play mr-1.5"></i> Comenzar Examen con Cronómetro
+                </button>
+            </div>
+
+            <!-- Arena Activa del Examen -->
+            <div id="exam-active-box" class="hidden study-card p-6 rounded-3xl space-y-5">
+                <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                    <span id="exam-progress-tag" class="font-display font-black text-xs text-sky-600 dark:text-sky-400">PREGUNTA 1 DE 6</span>
+                    <span id="exam-timer-tag" class="px-3 py-1 rounded-xl bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-300 font-display font-black text-xs">⏱ 03:00</span>
+                </div>
+
+                <div class="space-y-2">
+                    <span id="exam-q-type-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-display font-extrabold">OPCIÓN MÚLTIPLE</span>
+                    <h2 id="exam-question-text" class="font-display font-extrabold text-lg sm:text-xl"></h2>
+                </div>
+
+                <!-- Contenedor de Opciones o Respuesta Abierta -->
+                <div id="exam-answer-area" class="space-y-2.5"></div>
+
+                <!-- Explicación educativa SOLO cuando falla -->
+                <div id="exam-wrong-feedback" class="hidden p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 space-y-2">
+                    <div class="font-display font-black text-sm text-rose-700 dark:text-rose-300">
+                        <i class="fa-solid fa-circle-info mr-1"></i> Respuesta incorrecta — Explicación:
+                    </div>
+                    <p id="exam-wrong-explain-text" class="text-xs sm:text-sm text-rose-900 dark:text-rose-200"></p>
+                    <div class="text-right">
+                        <button onclick="ExamEngine.nextQuestion()" class="btn-action px-4 py-2 rounded-xl bg-rose-600 text-white font-display font-extrabold text-xs cursor-pointer">
+                            Continuar <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historial de Calificaciones -->
+            <div class="study-card p-6 rounded-3xl space-y-3">
+                <h2 class="font-display font-black text-lg">Historial de Evaluaciones</h2>
+                <div id="exam-history-list" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             6. FLASHCARDS Y REPETICIÓN ESPACIADA
+        ================================================================== -->
+        <section id="view-flashcards" class="hidden space-y-6 animate-pop">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="text-xs font-display font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">MEMORIZACIÓN ACTIVA</span>
+                    <h1 class="font-display font-black text-2xl sm:text-3xl">Flashcards y Repetición Espaciada</h1>
+                </div>
+                <select id="fc-subject-filter" onchange="FlashcardEngine.filterBySubject(this.value)" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-display font-bold text-xs cursor-pointer">
+                    <option value="all">Todas las asignaturas</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Visor 3D de Tarjeta -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="flashcard-scene h-64 sm:h-72 cursor-pointer" onclick="FlashcardEngine.flip()">
+                        <div id="fc-card-inner" class="flashcard-inner">
+                            <div class="flashcard-face study-card rounded-3xl p-6 flex flex-col justify-between items-center text-center">
+                                <span id="fc-front-tag" class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-display font-extrabold text-xs">PREGUNTA</span>
+                                <p id="fc-front-text" class="font-display font-black text-lg sm:text-2xl"></p>
+                                <span class="text-xs text-slate-400"><i class="fa-solid fa-rotate mr-1"></i> Toca la tarjeta para ver la respuesta</span>
+                            </div>
+                            <div class="flashcard-face flashcard-back study-card rounded-3xl p-6 flex flex-col justify-between items-center text-center border-2 border-emerald-400">
+                                <span class="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-display font-extrabold text-xs">RESPUESTA</span>
+                                <p id="fc-back-text" class="font-display font-bold text-base sm:text-xl text-emerald-700 dark:text-emerald-300"></p>
+                                <span class="text-xs text-slate-400">Evalúa qué tan bien la recordaste abajo</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de Repetición Espaciada -->
+                    <div class="flex items-center justify-between gap-2">
+                        <button onclick="FlashcardEngine.previous()" class="btn-action px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-display font-extrabold text-xs cursor-pointer"><i class="fa-solid fa-chevron-left mr-1"></i> Anterior</button>
+                        <span id="fc-progress-label" class="text-xs font-bold text-slate-400">Tarjeta 1</span>
+                        <button onclick="FlashcardEngine.next()" class="btn-action px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-display font-extrabold text-xs cursor-pointer">Siguiente <i class="fa-solid fa-chevron-right ml-1"></i></button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button onclick="FlashcardEngine.rate('hard')" class="btn-action py-3 rounded-2xl bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 font-display font-extrabold text-xs cursor-pointer">
+                            Difícil (Repasar pronto)
+                        </button>
+                        <button onclick="FlashcardEngine.rate('good')" class="btn-action py-3 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-display font-extrabold text-xs cursor-pointer">
+                            Bien (1 día)
+                        </button>
+                        <button onclick="FlashcardEngine.rate('easy')" class="btn-action py-3 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 font-display font-extrabold text-xs cursor-pointer">
+                            Fácil (Dominada ✓)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Crear Nueva Flashcard -->
+                <div class="lg:col-span-5 study-card p-5 rounded-3xl space-y-3">
+                    <h2 class="font-display font-black text-lg">Crear Nueva Tarjeta</h2>
+                    <form onsubmit="FlashcardEngine.createCard(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-display font-extrabold mb-1">Materia</label>
+                            <select id="fc-new-subject" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-display font-extrabold mb-1">Pregunta o Concepto</label>
+                            <input type="text" id="fc-new-q" required placeholder="Ej. ¿Qué es la mitosis?" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-display font-extrabold mb-1">Respuesta</label>
+                            <textarea id="fc-new-a" rows="3" required placeholder="División celular que produce dos células hijas genéticamente idénticas." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm"></textarea>
+                        </div>
+                        <button type="submit" class="btn-action w-full py-2.5 rounded-xl bg-indigo-500 text-white font-display font-extrabold text-xs cursor-pointer">
+                            Guardar Tarjeta
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             7. RESÚMENES, ESQUEMAS Y MAPAS CONCEPTUALES
+        ================================================================== -->
+        <section id="view-notes" class="hidden space-y-6 animate-pop">
+            <div>
+                <span class="text-xs font-display font-black uppercase tracking-wider text-violet-600 dark:text-violet-400">SÍNTESIS INTELIGENTE</span>
+                <h1 class="font-display font-black text-2xl sm:text-3xl">Resúmenes, Esquemas y Mapas Conceptuales</h1>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-6 study-card p-5 rounded-3xl space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-black text-lg">Texto o Apunte Original</h2>
+                        <select id="notes-subject-select" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+                    </div>
+                    <textarea id="notes-source-text" rows="8" placeholder="Pega aquí un texto largo de estudio, artículo o clase para extraer automáticamente sus ideas principales, un esquema estructurado, un mapa conceptual y preguntas de repaso..." class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm"></textarea>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="NotesEngine.processText()" class="btn-action px-4 py-2.5 rounded-xl bg-violet-600 text-white font-display font-extrabold text-xs cursor-pointer">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Generar Resumen, Esquema y Mapa
+                        </button>
+                        <button onclick="NotesEngine.saveToLibrary()" class="btn-action px-4 py-2.5 rounded-xl bg-emerald-500 text-white font-display font-extrabold text-xs cursor-pointer">
+                            <i class="fa-solid fa-bookmark mr-1"></i> Guardar en Biblioteca
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-6 study-card p-5 rounded-3xl space-y-4">
+                    <h2 class="font-display font-black text-lg">Guía de Estudio Generada</h2>
+                    <div id="notes-output-area" class="space-y-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                        <p class="text-slate-400">Pega un texto a la izquierda y pulsa <strong>Generar Resumen, Esquema y Mapa</strong> para estructurar tu material de estudio.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             8. PRODUCTIVIDAD: POMODORO, PLANIFICADOR SEMANAL Y ESTADÍSTICAS
+        ================================================================== -->
+        <section id="view-pomodoro" class="hidden space-y-6 animate-pop">
+            <div>
+                <span class="text-xs font-display font-black uppercase tracking-wider text-teal-600 dark:text-teal-400">ENFOQUE Y GESTIÓN DEL TIEMPO</span>
+                <h1 class="font-display font-black text-2xl sm:text-3xl">Temporizador Pomodoro y Planificador</h1>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Reloj Pomodoro -->
+                <div class="lg:col-span-5 study-card p-6 rounded-3xl text-center space-y-5">
+                    <div class="flex justify-center gap-2">
+                        <button onclick="PomodoroEngine.setMode('focus', 25)" id="pomo-btn-focus" class="px-3.5 py-1.5 rounded-xl bg-teal-500 text-white font-display font-extrabold text-xs cursor-pointer">Estudio (25m)</button>
+                        <button onclick="PomodoroEngine.setMode('short', 5)" id="pomo-btn-short" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-display font-extrabold text-xs cursor-pointer">Descanso (5m)</button>
+                        <button onclick="PomodoroEngine.setMode('long', 15)" id="pomo-btn-long" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-display font-extrabold text-xs cursor-pointer">Largo (15m)</button>
+                    </div>
+
+                    <div class="py-6">
+                        <div id="pomo-display" class="font-display font-black text-6xl tracking-tight text-teal-600 dark:text-teal-400">25:00</div>
+                        <p id="pomo-status-label" class="text-xs font-bold text-slate-400 mt-1">Sesión de concentración profunda</p>
+                    </div>
+
+                    <div class="flex justify-center gap-3">
+                        <button onclick="PomodoroEngine.toggle()" id="pomo-start-btn" class="btn-action px-6 py-3 rounded-2xl bg-teal-500 text-white font-display font-black text-sm cursor-pointer">
+                            <i class="fa-solid fa-play mr-1"></i> Iniciar
+                        </button>
+                        <button onclick="PomodoroEngine.reset()" class="btn-action px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-display font-extrabold text-sm cursor-pointer">
+                            Reiniciar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Planificador Semanal y Progreso por Materia -->
+                <div class="lg:col-span-7 study-card p-6 rounded-3xl space-y-4">
+                    <h2 class="font-display font-black text-lg">Planificador Semanal de Estudio</h2>
+                    <div id="weekly-planner-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             9. BIBLIOTECA PERSONAL
+        ================================================================== -->
+        <section id="view-library" class="hidden space-y-6 animate-pop">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="text-xs font-display font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-400">REPOSITORIO ACADÉMICO</span>
+                    <h1 class="font-display font-black text-2xl sm:text-3xl">Biblioteca Personal</h1>
+                </div>
+                <label class="btn-action px-4 py-2.5 rounded-2xl bg-cyan-600 text-white font-display font-extrabold text-xs cursor-pointer inline-flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Subir Documento / Apunte
+                    <input type="file" onchange="LibraryEngine.uploadItem(event)" class="hidden">
+                </label>
+            </div>
+
+            <div id="library-items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- =================================================================
+             10. PERFIL DEL ESTUDIANTE Y CUENTA
+        ================================================================== -->
+        <section id="view-profile" class="hidden space-y-6 animate-pop">
+            <div class="study-card p-6 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div id="prof-avatar" class="w-16 h-16 rounded-3xl bg-sky-100 dark:bg-sky-950 flex items-center justify-center text-3xl">🎓</div>
+                    <div>
+                        <h1 id="prof-name-display" class="font-display font-black text-2xl">Estudiante EDUVERSE</h1>
+                        <p id="prof-meta-display" class="text-xs text-slate-500">Bachillerato • Nivel 1 • 0 XP</p>
+                    </div>
+                </div>
+                <div class="px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs font-display font-bold text-amber-800 dark:text-amber-300">
+                    <i class="fa-solid fa-cloud mr-1"></i> Almacenamiento Local Activo (Firebase listo para configurar)
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Formulario de Datos y Avatar -->
+                <div class="lg:col-span-6 study-card p-6 rounded-3xl space-y-4">
+                    <h2 class="font-display font-black text-lg">Datos de Cuenta y Preferencias</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="App.exportData()" class="px-3 py-2 rounded-xl bg-emerald-500 text-white text-xs font-extrabold"><i class="fa-solid fa-download mr-1"></i> Exportar progreso</button>
+                        <label class="px-3 py-2 rounded-xl bg-sky-500 text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-upload mr-1"></i> Importar progreso<input type="file" accept="application/json,.json" onchange="App.importData(event)" class="hidden"></label>
+                    </div>
+                    <form onsubmit="App.saveProfile(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-display font-extrabold mb-1">Nombre Completo</label>
+                            <input type="text" id="prof-input-name" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-display font-extrabold mb-1">Correo Electrónico</label>
+                                <input type="email" id="prof-input-email" placeholder="estudiante@correo.com" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-display font-extrabold mb-1">Nivel Académico</label>
+                                <select id="prof-input-grade" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                                    <option value="Educación Básica">Educación Básica</option>
+                                    <option value="Bachillerato / Secundaria" selected>Bachillerato / Secundaria</option>
+                                    <option value="Universidad">Universidad</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-display font-extrabold mb-1">Avatar</label>
+                            <div class="flex gap-2" id="prof-avatar-picker"></div>
+                        </div>
+                        <button type="submit" class="btn-action px-5 py-2.5 rounded-xl bg-sky-500 text-white font-display font-extrabold text-xs cursor-pointer">
+                            Guardar Perfil
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Progreso por Asignatura y Logros -->
+                <div class="lg:col-span-6 study-card p-6 rounded-3xl space-y-4">
+                    <h2 class="font-display font-black text-lg">Progreso por Asignatura y Logros</h2>
+                    <div id="prof-subjects-progress" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+                    <div id="prof-badges-list" class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-800"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =====================================================================
+         MENÚ INFERIOR RESPONSIVE EN TELÉFONOS Y TABLETS
+    ====================================================================== -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around">
+        <button onclick="App.navigate('dashboard')" id="bot-dashboard" class="nav-bot-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-sky-500 font-display font-extrabold text-[10px]">
+            <i class="fa-solid fa-house text-base"></i><span>Inicio</span>
+        </button>
+        <button onclick="App.navigate('tutor')" id="bot-tutor" class="nav-bot-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500 font-display font-extrabold text-[10px]">
+            <i class="fa-solid fa-robot text-base"></i><span>Tutor IA</span>
+        </button>
+        <button onclick="App.navigate('subjects')" id="bot-subjects" class="nav-bot-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500 font-display font-extrabold text-[10px]">
+            <i class="fa-solid fa-book-open text-base"></i><span>Materias</span>
+        </button>
+        <button onclick="App.navigate('tasks')" id="bot-tasks" class="nav-bot-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500 font-display font-extrabold text-[10px]">
+            <i class="fa-solid fa-calendar-check text-base"></i><span>Deberes</span>
+        </button>
+        <button onclick="App.navigate('exams')" id="bot-exams" class="nav-bot-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500 font-display font-extrabold text-[10px]">
+            <i class="fa-solid fa-file-pen text-base"></i><span>Exámenes</span>
+        </button>
+        <button onclick="App.navigate('profile')" id="bot-profile" class="nav-bot-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500 font-display font-extrabold text-[10px]">
+            <i class="fa-solid fa-user-graduate text-base"></i><span>Perfil</span>
+        </button>
+    </nav>
+
+    <script>
+        /* =====================================================================
+           DATOS ACADÉMICOS DE LAS 10 ASIGNATURAS
+        ===================================================================== */
+        const SUBJECTS_DATA = [
+            {
+                id: 'matematicas', name: 'Matemáticas', icon: 'fa-calculator', color: 'text-sky-600 bg-sky-50 dark:bg-sky-950/60',
+                units: [
+                    { title: 'Unidad 1: Ecuaciones Lineales y Cuadráticas', summary: 'Despeje de incógnitas manteniendo la igualdad en ambos miembros y factorización.', example: '2x + 4 = 14 → 2x = 10 → x = 5' },
+                    { title: 'Unidad 2: Funciones y Gráficas', summary: 'Relación entre variable independiente (x) y dependiente (y = mx + b).', example: 'Si f(x) = 3x - 1, entonces f(2) = 5' }
+                ]
+            },
+            {
+                id: 'fisica', name: 'Física', icon: 'fa-atom', color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60',
+                units: [
+                    { title: 'Unidad 1: Cinemática (MRU y MRUV)', summary: 'Movimiento rectilíneo con velocidad constante (v = d/t) y aceleración uniforme.', example: 'Si un móvil recorre 100 m en 10 s, v = 10 m/s' },
+                    { title: 'Unidad 2: Leyes de Newton', summary: 'Inercia, relación fuerza-masa-aceleración (F = m·a) y acción-reacción.', example: 'Una masa de 2 kg con a = 3 m/s² requiere F = 6 N' }
+                ]
+            },
+            {
+                id: 'quimica', name: 'Química', icon: 'fa-flask', color: 'text-cyan-600 bg-cyan-50 dark:bg-cyan-950/60',
+                units: [
+                    { title: 'Unidad 1: Tabla Periódica y Enlaces', summary: 'Organización por número atómico (Z) y enlaces iónicos, covalentes y metálicos.', example: 'El NaCl forma un enlace iónico entre sodio y cloro' },
+                    { title: 'Unidad 2: Reacciones y Estequiometría', summary: 'Conservación de la masa y balanceo de ecuaciones químicas.', example: '2H₂ + O₂ → 2H₂O' }
+                ]
+            },
+            {
+                id: 'biologia', name: 'Biología', icon: 'fa-dna', color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60',
+                units: [
+                    { title: 'Unidad 1: La Célula y Organelos', summary: 'Diferencias entre células procariotas y eucariotas, mitocondrias y cloroplastos.', example: 'La mitocondria produce energía celular (ATP)' },
+                    { title: 'Unidad 2: Genética y Ecosistemas', summary: 'Herencia mendeliana, ADN y flujo de energía en cadenas tróficas.', example: 'Los productores transforman energía solar en química' }
+                ]
+            },
+            {
+                id: 'historia', name: 'Historia', icon: 'fa-landmark', color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60',
+                units: [
+                    { title: 'Unidad 1: Civilizaciones Antiguas', summary: 'Mesopotamia, Egipto, Grecia y Roma: aportes al derecho, ciencia y democracia.', example: 'La democracia directa surgió en la Atenas clásica' },
+                    { title: 'Unidad 2: Edad Moderna y Contemporánea', summary: 'Revolución Industrial, Ilustración y procesos de independencia.', example: 'La Revolución Francesa ocurrió en 1789' }
+                ]
+            },
+            {
+                id: 'geografia', name: 'Geografía', icon: 'fa-globe-americas', color: 'text-teal-600 bg-teal-50 dark:bg-teal-950/60',
+                units: [
+                    { title: 'Unidad 1: Relieve, Climas y Biomas', summary: 'Placas tectónicas, cordilleras, corrientes oceánicas y zonas climáticas.', example: 'La cordillera de los Andes recorre el oeste de Sudamérica' },
+                    { title: 'Unidad 2: Población y Recursos', summary: 'Distribución demográfica, urbanización y desarrollo sostenible.', example: 'Las energías renovables reducen emisiones de carbono' }
+                ]
+            },
+            {
+                id: 'lengua', name: 'Lengua y Literatura', icon: 'fa-feather-pointed', color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/60',
+                units: [
+                    { title: 'Unidad 1: Comprensión Lectora y Ensayo', summary: 'Identificación de tesis, argumentos principales, coherencia y cohesión textual.', example: 'Todo texto argumentativo plantea una tesis respaldada por evidencias' },
+                    { title: 'Unidad 2: Géneros y Figuras Literarias', summary: 'Narrativa, lírica, dramática y recursos como metáfora y símil.', example: 'Metáfora: "Sus ojos eran dos luceros"' }
+                ]
+            },
+            {
+                id: 'ingles', name: 'Inglés', icon: 'fa-language', color: 'text-violet-600 bg-violet-50 dark:bg-violet-950/60',
+                units: [
+                    { title: 'Unidad 1: Present & Past Tenses', summary: 'Uso correcto de Simple Present, Present Continuous y Simple Past.', example: 'She studies every day / Yesterday she studied Biology' },
+                    { title: 'Unidad 2: Reading & Academic Vocabulary', summary: 'Conectores lógicos (However, Therefore, Although) y comprensión de textos.', example: 'Therefore = Por lo tanto' }
+                ]
+            },
+            {
+                id: 'informatica', name: 'Informática', icon: 'fa-laptop-code', color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/60',
+                units: [
+                    { title: 'Unidad 1: Algoritmos y Lógica', summary: 'Variables, condicionales, bucles y estructuras de datos básicas.', example: 'Un bucle for repite instrucciones un número definido de veces' },
+                    { title: 'Unidad 2: Seguridad Digital y Redes', summary: 'Contraseñas seguras, cifrado y funcionamiento básico de Internet.', example: 'HTTPS cifra la comunicación entre navegador y servidor' }
+                ]
+            },
+            {
+                id: 'finanzas', name: 'Educación Financiera', icon: 'fa-piggy-bank', color: 'text-lime-600 bg-lime-50 dark:bg-lime-950/60',
+                units: [
+                    { title: 'Unidad 1: Presupuesto y Ahorro', summary: 'Diferencia entre ingresos, gastos fijos, gastos variables y fondo de emergencia.', example: 'Regla 50/30/20: necesidades, deseos y ahorro' },
+                    { title: 'Unidad 2: Interés Simple y Compuesto', summary: 'Cómo crece el dinero ahorrado o el costo de una deuda en el tiempo.', example: 'En el interés compuesto los intereses generan nuevos intereses' }
+                ]
+            }
+        ];
+
+        const EXAM_BANK = [
+            { subject: 'matematicas', type: 'mc', q: 'Si 3x - 5 = 16, ¿cuál es el valor de x?', opts: ['7', '5', '21', '3'], a: 0, explain: 'Sumamos 5 en ambos lados: 3x = 21. Luego dividimos entre 3: x = 7.' },
+            { subject: 'matematicas', type: 'tf', q: 'En una función lineal y = 2x + 3, el valor de y cuando x = 4 es 11.', opts: ['Verdadero', 'Falso'], a: 0, explain: 'Al sustituir x = 4 obtenemos y = 2(4) + 3 = 8 + 3 = 11, por lo que es verdadero.' },
+            { subject: 'fisica', type: 'mc', q: '¿Cuál es la unidad de fuerza en el Sistema Internacional?', opts: ['Newton (N)', 'Joule (J)', 'Watt (W)', 'Pascal (Pa)'], a: 0, explain: 'La fuerza se mide en Newtons (N), equivalente a kg·m/s².' },
+            { subject: 'quimica', type: 'mc', q: '¿Qué partícula subatómica tiene carga eléctrica negativa?', opts: ['Electrón', 'Protón', 'Neutrón', 'Positrón'], a: 0, explain: 'Los electrones orbitan alrededor del núcleo atómico y poseen carga negativa.' },
+            { subject: 'biologia', type: 'tf', q: 'Los cloroplastos están presentes tanto en células animales como en células vegetales.', opts: ['Verdadero', 'Falso'], a: 1, explain: 'Es falso: los cloroplastos son exclusivos de células vegetales y algas, donde realizan la fotosíntesis.' },
+            { subject: 'historia', type: 'mc', q: '¿En qué año comenzó la Revolución Francesa?', opts: ['1789', '1492', '1914', '1810'], a: 0, explain: 'La Revolución Francesa inició en 1789 con la toma de la Bastilla.' },
+            { subject: 'geografia', type: 'mc', q: '¿Cuál es el océano más extenso de la Tierra?', opts: ['Océano Pacífico', 'Océano Atlántico', 'Océano Índico', 'Océano Ártico'], a: 0, explain: 'El océano Pacífico cubre aproximadamente un tercio de la superficie terrestre.' },
+            { subject: 'lengua', type: 'mc', q: '¿Qué figura literaria establece una comparación explícita usando palabras como "como" o "cual"?', opts: ['Símil', 'Hipérbole', 'Anáfora', 'Onomatopeya'], a: 0, explain: 'El símil compara dos elementos usando nexos comparativos como "como" o "parece".' },
+            { subject: 'ingles', type: 'mc', q: 'Completa correctamente: "They ___ studying for the science exam right now."', opts: ['are', 'is', 'am', 'was'], a: 0, explain: 'Con el pronombre plural "They" en presente continuo se usa el auxiliar "are".' },
+            { subject: 'informatica', type: 'tf', q: 'Un algoritmo es una secuencia ordenada y finita de pasos para resolver un problema.', opts: ['Verdadero', 'Falso'], a: 0, explain: 'Es verdadero: todo algoritmo debe ser preciso, definido y finito.' },
+            { subject: 'finanzas', type: 'mc', q: '¿Qué es un presupuesto personal?', opts: ['Un plan que organiza ingresos y gastos en un periodo', 'Un préstamo bancario', 'Un impuesto anual', 'Una tarjeta de crédito'], a: 0, explain: 'El presupuesto permite controlar cuánto dinero entra y en qué se gasta para lograr metas de ahorro.' }
+        ];
+
+        const DEFAULT_FLASHCARDS = [
+            { id: 'fc1', subject: 'biologia', q: '¿Cuál es la función de la mitocondria?', a: 'Producir energía (ATP) mediante la respiración celular.', status: 'new' },
+            { id: 'fc2', subject: 'quimica', q: '¿Qué indica el número atómico (Z) de un elemento?', a: 'La cantidad de protones en el núcleo del átomo.', status: 'new' },
+            { id: 'fc3', subject: 'matematicas', q: 'Fórmula del área de un triángulo', a: '(Base × Altura) / 2', status: 'new' },
+            { id: 'fc4', subject: 'ingles', q: 'Significado de "However"', a: 'Sin embargo (conector de contraste).', status: 'new' }
+        ];
+
+        /* =====================================================================
+           APLICACIÓN PRINCIPAL (ESTADO, NAVEGACIÓN, TEMA, PERFIL Y RECOMENDACIONES)
+        ===================================================================== */
+        const App = {
+            state: {
+                darkMode: false,
+                profile: { name: 'Estudiante EDUVERSE', email: '', grade: 'Bachillerato / Secundaria', avatar: '🎓' },
+                xp: 0,
+                level: 1,
+                streak: 1,
+                studyMinutes: 0,
+                tasks: [],
+                examHistory: [],
+                flashcards: [...DEFAULT_FLASHCARDS],
+                library: [
+                    { id: 'lib1', title: 'Guía Rápida de Ecuaciones', subject: 'Matemáticas', type: 'Guía', content: 'Pasos para despejar x: 1) Agrupar términos semejantes. 2) Simplificar. 3) Despejar la incógnita.' }
+                ],
+                weeklyPlan: {
+                    Lunes: 'Matemáticas y Física (45 min)',
+                    Martes: 'Química y Biología (45 min)',
+                    Miércoles: 'Historia y Geografía (40 min)',
+                    Jueves: 'Lengua e Inglés (45 min)',
+                    Viernes: 'Informática y Finanzas (40 min)',
+                    Sábado: 'Simulacro de Examen Semanal'
+                },
+                subjectProgress: {}
+            },
+
+            init() {
+                this.load();
+                this.applyTheme();
+                this.populateSubjectSelects();
+                this.renderSubjectsGrid();
+                this.selectSubjectDetail('matematicas');
+                TasksEngine.render();
+                FlashcardEngine.init();
+                PomodoroEngine.renderWeeklyPlan();
+                LibraryEngine.render();
+                TutorEngine.init();
+                this.renderProfile();
+                this.renderDashboard();
+            },
+
+            load() {
+                try {
+                    const saved = localStorage.getItem('eduverse_study_app_v1');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        this.state = {
+                            ...this.state,
+                            ...parsed,
+                            profile: { ...this.state.profile, ...(parsed.profile || {}) }
+                        };
+                    }
+                } catch (e) {}
+            },
+
+            save() {
+                try {
+                    localStorage.setItem('eduverse_study_app_v1', JSON.stringify(this.state));
+                } catch (e) {}
+            },
+
+            applyTheme() {
+                const html = document.documentElement;
+                const dIcon = document.getElementById('theme-icon-desktop');
+                const mIcon = document.getElementById('theme-icon-mobile');
+                if (this.state.darkMode) {
+                    html.classList.remove('light');
+                    html.classList.add('dark');
+                    if (dIcon) dIcon.className = 'fa-solid fa-sun text-amber-300 text-sm';
+                    if (mIcon) mIcon.className = 'fa-solid fa-sun text-amber-300 text-sm';
+                } else {
+                    html.classList.remove('dark');
+                    html.classList.add('light');
+                    if (dIcon) dIcon.className = 'fa-solid fa-moon text-slate-700 text-sm';
+                    if (mIcon) mIcon.className = 'fa-solid fa-moon text-slate-700 text-sm';
+                }
+            },
+
+            toggleTheme() {
+                this.state.darkMode = !this.state.darkMode;
+                this.applyTheme();
+                this.save();
+            },
+
+            navigate(view) {
+                const allViews = ['dashboard', 'tutor', 'subjects', 'tasks', 'exams', 'flashcards', 'notes', 'pomodoro', 'library', 'profile'];
+                allViews.forEach(v => {
+                    const sec = document.getElementById(`view-${v}`);
+                    if (sec) sec.classList.add('hidden');
+                });
+                const target = document.getElementById(`view-${view}`);
+                if (target) target.classList.remove('hidden');
+
+                document.querySelectorAll('.nav-side-btn').forEach(b => {
+                    b.classList.remove('bg-sky-500', 'text-white', 'shadow-sm');
+                    b.classList.add('text-slate-600', 'dark:text-slate-300');
+                });
+                const activeSide = document.getElementById(`side-${view}`);
+                if (activeSide) {
+                    activeSide.classList.add('bg-sky-500', 'text-white', 'shadow-sm');
+                    activeSide.classList.remove('text-slate-600', 'dark:text-slate-300');
+                }
+
+                document.querySelectorAll('.nav-bot-btn').forEach(b => {
+                    b.classList.remove('text-sky-500');
+                    b.classList.add('text-slate-500');
+                });
+                const activeBot = document.getElementById(`bot-${view}`);
+                if (activeBot) {
+                    activeBot.classList.add('text-sky-500');
+                    activeBot.classList.remove('text-slate-500');
+                }
+
+                if (view === 'dashboard') this.renderDashboard();
+                if (view === 'profile') this.renderProfile();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            gainXP(amount, subjectId = null) {
+                this.state.xp += amount;
+                this.state.level = Math.floor(this.state.xp / 250) + 1;
+                if (subjectId) {
+                    this.state.subjectProgress[subjectId] = Math.min(100, (this.state.subjectProgress[subjectId] || 10) + 12);
+                }
+                this.save();
+                this.renderDashboard();
+            },
+
+            populateSubjectSelects() {
+                const opts = SUBJECTS_DATA.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+                ['task-subject', 'exam-subject-select', 'fc-new-subject', 'notes-subject-select'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerHTML = opts;
+                });
+                ['tasks-filter-subject', 'fc-subject-filter'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerHTML = `<option value="all">Todas las asignaturas</option>` + opts;
+                });
+            },
+
+            renderSubjectsGrid() {
+                document.getElementById('subjects-grid').innerHTML = SUBJECTS_DATA.map(s => `
+                    <button onclick="App.selectSubjectDetail('${s.id}')" class="study-card p-4 rounded-2xl text-left hover:border-sky-400 cursor-pointer flex flex-col justify-between">
+                        <div class="w-10 h-10 rounded-xl ${s.color} flex items-center justify-center mb-2.5">
+                            <i class="fa-solid ${s.icon}"></i>
+                        </div>
+                        <div>
+                            <div class="font-display font-extrabold text-sm">${s.name}</div>
+                            <div class="text-[11px] text-slate-400">${s.units.length} unidades • Progreso ${this.state.subjectProgress[s.id] || 0}%</div>
+                        </div>
+                    </button>
+                `).join('');
+            },
+
+            selectSubjectDetail(subjectId) {
+                const s = SUBJECTS_DATA.find(x => x.id === subjectId) || SUBJECTS_DATA[0];
+                document.getElementById('subject-detail-panel').innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl ${s.color} flex items-center justify-center text-xl">
+                                <i class="fa-solid ${s.icon}"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-display font-black text-xl">${s.name}</h2>
+                                <span class="text-xs text-slate-400">Progreso actual: ${this.state.subjectProgress[s.id] || 0}%</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="TutorEngine.askAboutSubject('${s.name}')" class="btn-action px-3.5 py-2 rounded-xl bg-sky-500 text-white font-display font-extrabold text-xs cursor-pointer">
+                                <i class="fa-solid fa-robot mr-1"></i> Explicar con Tutor IA
+                            </button>
+                            <button onclick="ExamEngine.startForSubject('${s.id}')" class="btn-action px-3.5 py-2 rounded-xl bg-emerald-500 text-white font-display font-extrabold text-xs cursor-pointer">
+                                <i class="fa-solid fa-file-pen mr-1"></i> Evaluar Materia
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${s.units.map(u => `
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 space-y-2">
+                                <h3 class="font-display font-extrabold text-sm text-sky-700 dark:text-sky-400">${u.title}</h3>
+                                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${u.summary}</p>
+                                <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                    <strong>Ejemplo:</strong> ${u.example}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            },
+
+            renderDashboard() {
+                document.getElementById('dash-greeting').innerText = `¡Hola, ${this.state.profile.name}!`;
+                document.getElementById('dash-level').innerText = this.state.level;
+                document.getElementById('dash-xp').innerText = this.state.xp;
+                document.getElementById('dash-minutes').innerText = this.state.studyMinutes;
+                document.getElementById('side-xp').innerText = this.state.xp;
+                document.getElementById('mob-xp').innerText = this.state.xp;
+                document.getElementById('side-streak').innerText = this.state.streak;
+                document.getElementById('mob-streak').innerText = this.state.streak;
+
+                // Evolución del compañero de estudio según XP
+                const stage = this.state.xp >= 500 ? 3 : this.state.xp >= 200 ? 2 : 1;
+                const petEmoji = stage === 3 ? '🦅' : stage === 2 ? '🦉' : '🐣';
+                document.getElementById('side-pet-emoji').innerText = petEmoji;
+                document.getElementById('side-pet-name').innerText = `Compañero Nvl ${stage}`;
+                document.getElementById('dash-pet-stage').innerText = `Etapa ${stage}/3 ${petEmoji}`;
+
+                const pendingTasks = this.state.tasks.filter(t => !t.done);
+                document.getElementById('dash-tasks-pending').innerText = pendingTasks.length;
+
+                const avg = this.state.examHistory.length
+                    ? Math.round(this.state.examHistory.reduce((acc, e) => acc + e.percent, 0) / this.state.examHistory.length) + '%'
+                    : '--';
+                document.getElementById('dash-avg-score').innerText = avg;
+
+                // Recomendaciones dinámicas inteligentes
+                const recs = [];
+                if (pendingTasks.length > 0) {
+                    recs.push({
+                        title: `Completar deber pendiente: "${pendingTasks[0].title}"`,
+                        desc: `Fecha límite: ${pendingTasks[0].due}. Organízalo en tu agenda.`,
+                        actionLabel: 'Ir a Deberes',
+                        fn: "App.navigate('tasks')"
+                    });
+                }
+                const lowestSub = SUBJECTS_DATA.reduce((min, s) =>
+                    (this.state.subjectProgress[s.id] || 0) < (this.state.subjectProgress[min.id] || 0) ? s : min, SUBJECTS_DATA[0]);
+                recs.push({
+                    title: `Reforzar ${lowestSub.name}`,
+                    desc: `Es una de las asignaturas con menor práctica acumulada (${this.state.subjectProgress[lowestSub.id] || 0}%).`,
+                    actionLabel: 'Practicar ahora',
+                    fn: `ExamEngine.startForSubject('${lowestSub.id}')`
+                });
+                recs.push({
+                    title: 'Sesión de enfoque de 25 minutos',
+                    desc: 'Usa el temporizador Pomodoro para estudiar sin distracciones y ganar XP.',
+                    actionLabel: 'Abrir Pomodoro',
+                    fn: "App.navigate('pomodoro')"
+                });
+
+                document.getElementById('dash-recommendations').innerHTML = recs.map(r => `
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-display font-extrabold text-xs sm:text-sm">${this.escapeHTML(r.title)}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">${this.escapeHTML(r.desc)}</div>
+                        </div>
+                        <button onclick="${r.fn}" class="btn-action px-3 py-1.5 rounded-xl bg-sky-500 text-white font-display font-extrabold text-xs shrink-0 cursor-pointer">${r.actionLabel}</button>
+                    </div>
+                `).join('');
+
+                const missions = [
+                    { text: 'Realizar 1 simulacro de examen', done: this.state.examHistory.length > 0, xp: '+60 XP' },
+                    { text: 'Repasar tarjetas en Flashcards', done: this.state.flashcards.some(f => f.status === 'easy'), xp: '+30 XP' },
+                    { text: 'Completar una sesión Pomodoro', done: this.state.studyMinutes >= 25, xp: '+50 XP' }
+                ];
+                document.getElementById('dash-daily-missions').innerHTML = missions.map(m => `
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="font-bold ${m.done ? 'line-through text-emerald-600' : ''}">${m.done ? '✓ ' : '○ '}${m.text}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-display font-black">${m.xp}</span>
+                    </div>
+                `).join('');
+            },
+
+            renderProfile() {
+                document.getElementById('prof-avatar').innerText = this.state.profile.avatar;
+                document.getElementById('prof-name-display').innerText = this.state.profile.name;
+                document.getElementById('prof-meta-display').innerText = `${this.state.profile.grade} • Nivel ${this.state.level} • ${this.state.xp} XP`;
+                document.getElementById('prof-input-name').value = this.state.profile.name;
+                document.getElementById('prof-input-email').value = this.state.profile.email || '';
+                document.getElementById('prof-input-grade').value = this.state.profile.grade;
+
+                const avatars = ['🎓', '👩‍🔬', '🧑‍💻', '📚', '🦉', '🚀'];
+                document.getElementById('prof-avatar-picker').innerHTML = avatars.map(av => `
+                    <button type="button" onclick="App.selectAvatar('${av}')" class="w-10 h-10 rounded-xl border ${this.state.profile.avatar === av ? 'border-sky-500 bg-sky-50 dark:bg-sky-950' : 'border-slate-200 dark:border-slate-700'} text-xl cursor-pointer">${av}</button>
+                `).join('');
+
+                document.getElementById('prof-subjects-progress').innerHTML = SUBJECTS_DATA.map(s => {
+                    const pct = this.state.subjectProgress[s.id] || 0;
+                    return `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span>${s.name}</span><span>${pct}%</span>
+                        </div>
+                        <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div class="h-full bg-sky-500 rounded-full" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+
+                const badges = [
+                    { label: 'Primer Examen', active: this.state.examHistory.length > 0 },
+                    { label: 'Organizador', active: this.state.tasks.length > 0 },
+                    { label: 'Enfoque Total', active: this.state.studyMinutes >= 25 },
+                    { label: 'Nivel 2+', active: this.state.level >= 2 }
+                ];
+                document.getElementById('prof-badges-list').innerHTML = badges.map(b => `
+                    <span class="px-3 py-1 rounded-full font-display font-extrabold text-xs ${b.active ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}">
+                        🏅 ${b.label}
+                    </span>
+                `).join('');
+            },
+
+            selectAvatar(av) {
+                this.state.profile.avatar = av;
+                this.save();
+                this.renderProfile();
+            },
+
+            exportData() {
+                const blob = new Blob([JSON.stringify(this.state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'eduverse-progreso.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                this.toast('Copia de seguridad descargada', 'fa-download', 'text-emerald-500');
+            },
+
+            importData(e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const data = JSON.parse(reader.result);
+                        if (!data || typeof data !== 'object' || !Array.isArray(data.tasks) || !Array.isArray(data.flashcards)) {
+                            throw new Error('Formato no válido');
+                        }
+                        this.state = {
+                            ...this.state,
+                            ...data,
+                            profile: { ...this.state.profile, ...(data.profile || {}) }
+                        };
+                        this.save();
+                        location.reload();
+                    } catch (err) {
+                        this.toast('No se pudo importar: archivo inválido.', 'fa-triangle-exclamation', 'text-rose-500');
+                    }
+                    e.target.value = '';
+                };
+                reader.readAsText(file);
+            },
+
+            saveProfile(e) {
+                e.preventDefault();
+                this.state.profile.name = document.getElementById('prof-input-name').value.trim() || 'Estudiante';
+                this.state.profile.email = document.getElementById('prof-input-email').value.trim();
+                this.state.profile.grade = document.getElementById('prof-input-grade').value;
+                this.save();
+                this.renderProfile();
+                this.renderDashboard();
+                this.toast('Perfil actualizado correctamente', 'fa-check-circle', 'text-emerald-500');
+            },
+
+            escapeHTML(str) {
+                return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            },
+
+            toast(msg, icon = 'fa-star', color = 'text-sky-500') {
+                const box = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                el.className = 'study-card rounded-2xl p-3.5 flex items-center gap-3 animate-pop';
+                el.innerHTML = `<i class="fa-solid ${icon} ${color}"></i><span class="font-display font-bold text-xs">${this.escapeHTML(msg)}</span>`;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 2600);
+            }
+        };
+
+        /* =====================================================================
+           MOTOR DEL TUTOR CON IA (GEMINI API REAL + ASISTENTE PEDAGÓGICO LOCAL)
+        ===================================================================== */
+        const TutorEngine = {
+            apiKey: '',
+            attachment: null,
+
+            init() {
+                this.apiKey = localStorage.getItem('eduverse_gemini_key') || '';
+                document.getElementById('gemini-api-key-input').value = this.apiKey;
+                this.updateStatusBadge();
+            },
+
+            toggleApiConfig() {
+                document.getElementById('tutor-api-panel').classList.toggle('hidden');
+            },
+
+            saveApiKey() {
+                this.apiKey = document.getElementById('gemini-api-key-input').value.trim();
+                localStorage.setItem('eduverse_gemini_key', this.apiKey);
+                this.updateStatusBadge();
+                document.getElementById('tutor-api-panel').classList.add('hidden');
+                App.toast(this.apiKey ? 'Clave de Gemini API guardada' : 'Clave eliminada (modo local)', 'fa-key', 'text-sky-500');
+            },
+
+            updateStatusBadge() {
+                const el = document.getElementById('tutor-api-status-text');
+                el.innerText = this.apiKey ? 'Gemini IA Conectada ✓' : 'Configurar API IA';
+            },
+
+            handleFileUpload(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    this.attachment = {
+                        name: file.name,
+                        mime: file.type || 'text/plain',
+                        dataUrl: reader.result
+                    };
+                    document.getElementById('tutor-attachment-name').innerText = `📎 Adjunto: ${file.name}`;
+                    document.getElementById('tutor-attachment-bar').classList.remove('hidden');
+                };
+                if (file.type.startsWith('text/')) {
+                    reader.readAsText(file);
+                } else {
+                    reader.readAsDataURL(file);
+                }
+            },
+
+            clearAttachment() {
+                this.attachment = null;
+                document.getElementById('tutor-file-input').value = '';
+                document.getElementById('tutor-attachment-bar').classList.add('hidden');
+            },
+
+            askAboutSubject(subjectName) {
+                App.navigate('tutor');
+                document.getElementById('tutor-input').value = `Explícame los conceptos fundamentales de ${subjectName} paso a paso con un ejemplo fácil.`;
+            },
+
+            appendBubble(isUser, htmlContent) {
+                const box = document.getElementById('tutor-messages');
+                const div = document.createElement('div');
+                div.className = `flex items-start gap-3 ${isUser ? 'justify-end' : ''}`;
+                div.innerHTML = isUser
+                    ? `<div class="p-3.5 rounded-2xl rounded-tr-none bg-sky-500 text-white text-xs sm:text-sm max-w-xl">${htmlContent}</div>`
+                    : `<div class="w-9 h-9 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-robot text-sm"></i></div>
+                       <div class="p-4 rounded-2xl rounded-tl-none bg-sky-50 dark:bg-slate-800 text-xs sm:text-sm space-y-2 max-w-2xl leading-relaxed">${htmlContent}</div>`;
+                box.appendChild(div);
+                box.scrollTop = box.scrollHeight;
+            },
+
+            async sendMessage(e) {
+                e.preventDefault();
+                const input = document.getElementById('tutor-input');
+                const prompt = input.value.trim();
+                if (!prompt && !this.attachment) return;
+
+                const level = document.getElementById('tutor-level').value;
+                const attachInfo = this.attachment ? `<div class="text-[11px] opacity-80 mb-1">📎 ${App.escapeHTML(this.attachment.name)}</div>` : '';
+                this.appendBubble(true, `${attachInfo}${App.escapeHTML(prompt || 'Analizar archivo adjunto')}`);
+                input.value = '';
+                App.gainXP(15);
+
+                // Si el estudiante configuró su Gemini API Key, realiza llamada real a Gemini 2.5 Flash
+                if (this.apiKey) {
+                    try {
+                        const parts = [{
+                            text: `Eres el Tutor Pedagógico de EDUVERSE. Nivel del estudiante: ${level}. Explica paso a paso, muestra procedimientos matemáticos claros, da ejemplos fáciles de entender y fomenta el razonamiento en español. Consulta: ${prompt}`
+                        }];
+                        if (this.attachment && this.attachment.dataUrl && this.attachment.dataUrl.startsWith('data:')) {
+                            const base64 = this.attachment.dataUrl.split(',')[1];
+                            parts.push({ inline_data: { mime_type: this.attachment.mime, data: base64 } });
+                        }
+                        this.clearAttachment();
+
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(this.apiKey)}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ contents: [{ parts }] })
+                        });
+                        const data = await res.json();
+                        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (reply) {
+                            this.appendBubble(false, App.escapeHTML(reply).replace(/\n/g, '<br>'));
+                            return;
+                        }
+                    } catch (err) {
+                        this.appendBubble(false, `<strong>No se pudo conectar con Gemini API.</strong> Verifica tu clave o conexión e inténtalo de nuevo.`);
+                        return;
+                    }
+                }
+
+                // Modo Local Pedagógico (sin simular respuestas de servidor): resuelve ecuaciones lineales simples o guía el estudio
+                const replyLocal = this.buildLocalStepByStep(prompt, level, this.attachment);
+                this.clearAttachment();
+                this.appendBubble(false, replyLocal);
+            },
+
+            buildLocalStepByStep(text, level, attachment) {
+                // Detector de ecuación lineal simple ax + b = c
+                const eqMatch = text.replace(/\s+/g, '').match(/^([+-]?\d*)x([+-]\d+)?=([+-]?\d+)$/i);
+                if (eqMatch) {
+                    const a = eqMatch[1] === '' || eqMatch[1] === '+' ? 1 : eqMatch[1] === '-' ? -1 : parseInt(eqMatch[1], 10);
+                    const b = eqMatch[2] ? parseInt(eqMatch[2], 10) : 0;
+                    const c = parseInt(eqMatch[3], 10);
+                    const rhs = c - b;
+                    const x = rhs / a;
+                    return `
+                        <div class="font-display font-black text-sky-700 dark:text-sky-400">Resolución Paso a Paso (${level}):</div>
+                        <p><strong>Ecuación original:</strong> <code>${a}x ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)} = ${c}</code></p>
+                        <p><strong>Paso 1 (Aislar el término con x):</strong> Pasamos <code>${b}</code> al otro lado con signo contrario:<br>
+                        <code>${a}x = ${c} - (${b}) → ${a}x = ${rhs}</code></p>
+                        <p><strong>Paso 2 (Despejar x):</strong> Dividimos ambos lados entre <code>${a}</code>:<br>
+                        <code>x = ${rhs} / ${a} = <strong>${Number.isInteger(x) ? x : x.toFixed(2)}</strong></code></p>
+                        <p class="text-xs text-emerald-700 dark:text-emerald-400"><strong>Comprobación:</strong> Sustituye x en la ecuación inicial para verificar que ambos lados den ${c}.</p>
+                    `;
+                }
+
+                const attachNote = attachment
+                    ? `<p>He recibido tu archivo <strong>${App.escapeHTML(attachment.name)}</strong>. Para análisis visual/OCR completo de imágenes o PDFs, configura tu clave gratuita de <strong>Gemini API</strong> en el botón superior.</p>`
+                    : '';
+
+                return `
+                    <div class="font-display font-black text-sky-700 dark:text-sky-400">Guía de Estudio Estructurada (${level}):</div>
+                    ${attachNote}
+                    <p>Para abordar <strong>"${App.escapeHTML(text || 'tu tema')}"</strong> de forma efectiva:</p>
+                    <ol class="list-decimal pl-4 space-y-1">
+                        <li><strong>Identifica el concepto central:</strong> Define con tus propias palabras qué fenómeno, regla o fórmula interviene.</li>
+                        <li><strong>Divide el problema en pasos:</strong> Anota los datos conocidos, lo que te piden hallar y la relación entre ellos.</li>
+                        <li><strong>Practica con un caso sencillo:</strong> Puedes ir a la sección <em>Materias</em> o <em>Modo Exámenes</em> para resolver ejercicios guiados.</li>
+                    </ol>
+                    <p class="text-[11px] text-slate-400">Nota: Estás usando el modo pedagógico local. Conecta tu clave de Gemini API en "Configurar API IA" para respuestas abiertas personalizadas.</p>
+                `;
+            }
+        };
+
+        /* =====================================================================
+           GESTOR DE TAREAS, DEBERES Y CALENDARIO ACADÉMICO
+        ===================================================================== */
+        const TasksEngine = {
+            addTask(e) {
+                e.preventDefault();
+                const title = document.getElementById('task-title').value.trim();
+                const subjectId = document.getElementById('task-subject').value;
+                const due = document.getElementById('task-due').value;
+                const fileInput = document.getElementById('task-file');
+                const file = fileInput.files[0];
+                if (file && file.size > 1 * 1024 * 1024) {
+                    App.toast('El adjunto supera 1 MB. Elige uno más pequeño.', 'fa-triangle-exclamation', 'text-rose-500');
+                    return;
+                }
+                const saveTask = (dataUrl = '') => {
+                    App.state.tasks.unshift({
+                        id: 't_' + Date.now(),
+                        title,
+                        subjectId,
+                        due,
+                        fileName: file ? file.name : '',
+                        fileData: dataUrl,
+                        done: false
+                    });
+                    App.save();
+                    e.target.reset();
+                    this.render();
+                    App.renderDashboard();
+                    App.toast('Tarea agregada a tu calendario', 'fa-calendar-plus', 'text-amber-500');
+                };
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = () => saveTask(reader.result);
+                    reader.readAsDataURL(file);
+                } else saveTask();
+            },
+
+            toggleDone(id) {
+                const t = App.state.tasks.find(x => x.id === id);
+                if (!t) return;
+                t.done = !t.done;
+                if (t.done) App.gainXP(25, t.subjectId);
+                App.save();
+                this.render();
+            },
+
+            downloadAttachment(id) {
+                const task = App.state.tasks.find(x => x.id === id);
+                if (!task || !task.fileData) return;
+                const a = document.createElement('a');
+                a.href = task.fileData;
+                a.download = task.fileName || 'adjunto';
+                a.target = '_blank';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            },
+
+            removeTask(id) {
+                App.state.tasks = App.state.tasks.filter(x => x.id !== id);
+                App.save();
+                this.render();
+            },
+
+            render() {
+                const filter = document.getElementById('tasks-filter-subject')?.value || 'all';
+                const list = filter === 'all' ? App.state.tasks : App.state.tasks.filter(t => t.subjectId === filter);
+
+                document.getElementById('tasks-list').innerHTML = list.length
+                    ? list.map(t => {
+                        const subj = SUBJECTS_DATA.find(s => s.id === t.subjectId);
+                        return `
+                        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-3">
+                            <div class="flex items-start gap-3">
+                                <input type="checkbox" ${t.done ? 'checked' : ''} onchange="TasksEngine.toggleDone('${t.id}')" class="mt-1 w-4 h-4 accent-emerald-500 cursor-pointer">
+                                <div>
+                                    <div class="font-display font-extrabold text-xs sm:text-sm ${t.done ? 'line-through text-slate-400' : ''}">${App.escapeHTML(t.title)}</div>
+                                    <div class="text-[11px] text-slate-500">
+                                        ${subj ? subj.name : ''} • Entrega: <strong>${t.due}</strong> ${t.fileName ? `• 📎 ${App.escapeHTML(t.fileName)}` : ''}
+                                        ${t.fileData ? `<button type="button" onclick="TasksEngine.downloadAttachment('${t.id}')" class="ml-1 text-sky-600 dark:text-sky-400 font-extrabold">Abrir adjunto</button>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <button onclick="TasksEngine.removeTask('${t.id}')" class="text-slate-400 hover:text-rose-500 cursor-pointer"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        </div>
+                        `;
+                    }).join('')
+                    : `<p class="text-xs text-slate-400">No hay tareas registradas en esta vista.</p>`;
+
+                this.renderCalendar();
+            },
+
+            renderCalendar() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = now.getMonth();
+                const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+                document.getElementById('calendar-month-label').innerText = `${monthNames[month]} ${year}`;
+
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const headers = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="font-display font-black text-slate-400 py-1">${d}</div>`).join('');
+                let cells = '';
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                    const hasTask = App.state.tasks.some(t => t.due === iso && !t.done);
+                    const isToday = d === now.getDate();
+                    cells += `
+                        <div class="py-1.5 rounded-xl font-bold ${isToday ? 'bg-sky-500 text-white' : hasTask ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300' : 'bg-slate-50 dark:bg-slate-800/60'}">
+                            ${d}
+                        </div>
+                    `;
+                }
+                document.getElementById('academic-calendar-grid').innerHTML = headers + cells;
+            }
+        };
+
+        /* =====================================================================
+           MODO EXÁMENES (CRONÓMETRO + EXPLICACIÓN SOLO SI CONTESTA MAL)
+        ===================================================================== */
+        const ExamEngine = {
+            current: null,
+
+            startForSubject(subjectId) {
+                App.navigate('exams');
+                document.getElementById('exam-subject-select').value = subjectId;
+                this.start();
+            },
+
+            start() {
+                const subjectId = document.getElementById('exam-subject-select').value;
+                const typeFilter = document.getElementById('exam-type-select').value;
+                const count = parseInt(document.getElementById('exam-count-select').value, 10);
+
+                let pool = EXAM_BANK.filter(q => q.subject === subjectId);
+                if (typeFilter !== 'mixed') {
+                    const byType = pool.filter(q => q.type === typeFilter);
+                    if (byType.length > 0) pool = byType;
+                }
+                if (pool.length < count) {
+                    const extra = EXAM_BANK.filter(q => q.subject !== subjectId).sort(() => Math.random() - 0.5);
+                    pool = [...pool, ...extra];
+                }
+
+                this.current = {
+                    subjectId,
+                    questions: pool.slice(0, count),
+                    index: 0,
+                    correct: 0,
+                    secondsLeft: count * 30,
+                    timer: null,
+                    answeredCurrent: false
+                };
+
+                document.getElementById('exam-setup-box').classList.add('hidden');
+                document.getElementById('exam-active-box').classList.remove('hidden');
+                this.startTimer();
+                this.renderQuestion();
+            },
+
+            startTimer() {
+                clearInterval(this.current.timer);
+                this.current.timer = setInterval(() => {
+                    this.current.secondsLeft--;
+                    const m = String(Math.floor(Math.max(0, this.current.secondsLeft) / 60)).padStart(2, '0');
+                    const s = String(Math.max(0, this.current.secondsLeft) % 60).padStart(2, '0');
+                    document.getElementById('exam-timer-tag').innerText = `⏱ ${m}:${s}`;
+                    if (this.current.secondsLeft <= 0) {
+                        clearInterval(this.current.timer);
+                        this.finish();
+                    }
+                }, 1000);
+            },
+
+            renderQuestion() {
+                const ex = this.current;
+                if (ex.index >= ex.questions.length) {
+                    this.finish();
+                    return;
+                }
+                ex.answeredCurrent = false;
+                document.getElementById('exam-wrong-feedback').classList.add('hidden');
+
+                const q = ex.questions[ex.index];
+                document.getElementById('exam-progress-tag').innerText = `PREGUNTA ${ex.index + 1} DE ${ex.questions.length}`;
+                document.getElementById('exam-q-type-badge').innerText = q.type === 'tf' ? 'VERDADERO O FALSO' : 'OPCIÓN MÚLTIPLE';
+                document.getElementById('exam-question-text').innerText = q.q;
+
+                const letters = ['A', 'B', 'C', 'D'];
+                document.getElementById('exam-answer-area').innerHTML = q.opts.map((opt, idx) => `
+                    <button type="button" onclick="ExamEngine.submitOption(${idx}, this)" class="exam-opt w-full p-3.5 rounded-2xl text-left flex items-center gap-3 cursor-pointer">
+                        <span class="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 font-display font-black flex items-center justify-center shrink-0">${letters[idx]}</span>
+                        <span class="font-display font-bold text-sm sm:text-base">${App.escapeHTML(opt)}</span>
+                    </button>
+                `).join('');
+            },
+
+            submitOption(idx, btn) {
+                const ex = this.current;
+                if (ex.answeredCurrent) return;
+                ex.answeredCurrent = true;
+
+                const q = ex.questions[ex.index];
+                const allBtns = document.querySelectorAll('#exam-answer-area .exam-opt');
+                allBtns.forEach(b => b.disabled = true);
+
+                if (idx === q.a) {
+                    // ACIERTO: sin explicaciones innecesarias, avanza limpio
+                    btn.classList.add('correct');
+                    ex.correct++;
+                    setTimeout(() => {
+                        ex.index++;
+                        this.renderQuestion();
+                    }, 550);
+                } else {
+                    // FALLO: muestra explicación clara
+                    btn.classList.add('wrong');
+                    if (allBtns[q.a]) allBtns[q.a].classList.add('correct');
+                    document.getElementById('exam-wrong-explain-text').innerHTML =
+                        `La respuesta correcta era <strong>${App.escapeHTML(q.opts[q.a])}</strong>. ${App.escapeHTML(q.explain)}`;
+                    document.getElementById('exam-wrong-feedback').classList.remove('hidden');
+                }
+            },
+
+            nextQuestion() {
+                this.current.index++;
+                this.renderQuestion();
+            },
+
+            finish() {
+                const ex = this.current;
+                if (!ex || ex.finished) return;
+                ex.finished = true;
+                clearInterval(ex.timer);
+                document.getElementById('exam-active-box').classList.add('hidden');
+                document.getElementById('exam-setup-box').classList.remove('hidden');
+
+                const percent = Math.round((ex.correct / ex.questions.length) * 100);
+                const subj = SUBJECTS_DATA.find(s => s.id === ex.subjectId);
+                App.state.examHistory.unshift({
+                    subject: subj ? subj.name : ex.subjectId,
+                    score: `${ex.correct}/${ex.questions.length}`,
+                    percent,
+                    date: new Date().toLocaleDateString()
+                });
+                App.gainXP(20 + ex.correct * 15, ex.subjectId);
+                this.renderHistory();
+                App.toast(`Examen finalizado: ${percent}% (${ex.correct}/${ex.questions.length})`, 'fa-award', 'text-emerald-500');
+            },
+
+            renderHistory() {
+                const box = document.getElementById('exam-history-list');
+                if (!box) return;
+                box.innerHTML = App.state.examHistory.length
+                    ? App.state.examHistory.map(h => `
+                        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between text-xs">
+                            <span class="font-display font-extrabold">${App.escapeHTML(h.subject)} • ${h.date}</span>
+                            <span class="px-2.5 py-1 rounded-xl font-display font-black ${h.percent >= 70 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${h.score} (${h.percent}%)</span>
+                        </div>
+                    `).join('')
+                    : `<p class="text-xs text-slate-400">Aún no has realizado simulacros de examen.</p>`;
+            }
+        };
+
+        /* =====================================================================
+           FLASHCARDS Y REPETICIÓN ESPACIADA
+        ===================================================================== */
+        const FlashcardEngine = {
+            filtered: [],
+            idx: 0,
+
+            init() {
+                this.filterBySubject('all');
+            },
+
+            filterBySubject(subjectId) {
+                this.filtered = subjectId === 'all'
+                    ? [...App.state.flashcards]
+                    : App.state.flashcards.filter(f => f.subject === subjectId);
+                this.idx = 0;
+                this.renderCard();
+            },
+
+            renderCard() {
+                document.getElementById('fc-card-inner').classList.remove('is-flipped');
+                if (this.filtered.length === 0) {
+                    document.getElementById('fc-front-tag').innerText = 'SIN TARJETAS';
+                    document.getElementById('fc-front-text').innerText = 'Crea una tarjeta nueva para esta materia.';
+                    document.getElementById('fc-back-text').innerText = '';
+                    return;
+                }
+                const card = this.filtered[this.idx % this.filtered.length];
+                const subj = SUBJECTS_DATA.find(s => s.id === card.subject);
+                document.getElementById('fc-front-tag').innerText = `${subj ? subj.name.toUpperCase() : 'ESTUDIO'} • ${this.idx + 1}/${this.filtered.length}`;
+                document.getElementById('fc-front-text').innerText = card.q;
+                document.getElementById('fc-back-text').innerText = card.a;
+                const progress = document.getElementById('fc-progress-label');
+                if (progress) progress.innerText = `Tarjeta ${this.idx + 1} de ${this.filtered.length}`;
+            },
+
+            flip() {
+                document.getElementById('fc-card-inner').classList.toggle('is-flipped');
+            },
+
+            previous() {
+                if (!this.filtered.length) return;
+                this.idx = (this.idx - 1 + this.filtered.length) % this.filtered.length;
+                this.renderCard();
+            },
+
+            next() {
+                if (!this.filtered.length) return;
+                this.idx = (this.idx + 1) % this.filtered.length;
+                this.renderCard();
+            },
+
+            rate(level) {
+                if (this.filtered.length === 0) return;
+                if (!document.getElementById('fc-card-inner').classList.contains('is-flipped')) {
+                    App.toast('Primero gira la tarjeta para ver la respuesta.', 'fa-rotate', 'text-amber-500');
+                    return;
+                }
+                const card = this.filtered[this.idx % this.filtered.length];
+                card.status = level;
+                App.gainXP(level === 'easy' ? 15 : 8, card.subject);
+                this.idx = (this.idx + 1) % this.filtered.length;
+                this.renderCard();
+            },
+
+            createCard(e) {
+                e.preventDefault();
+                const subject = document.getElementById('fc-new-subject').value;
+                const q = document.getElementById('fc-new-q').value.trim();
+                const a = document.getElementById('fc-new-a').value.trim();
+                App.state.flashcards.unshift({ id: 'fc_' + Date.now(), subject, q, a, status: 'new' });
+                App.save();
+                e.target.reset();
+                this.filterBySubject(document.getElementById('fc-subject-filter').value);
+                App.toast('Flashcard añadida', 'fa-layer-group', 'text-indigo-500');
+            }
+        };
+
+        /* =====================================================================
+           RESÚMENES, ESQUEMAS Y MAPAS CONCEPTUALES
+        ===================================================================== */
+        const NotesEngine = {
+            lastGenerated: null,
+
+            processText() {
+                const raw = document.getElementById('notes-source-text').value.trim();
+                if (!raw) {
+                    App.toast('Pega primero un texto para resumirlo.', 'fa-align-left', 'text-amber-500');
+                    return;
+                }
+                const sentences = raw.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 15);
+                const keyIdeas = sentences.slice(0, 4);
+                const words = raw.split(/\s+/).filter(w => w.length > 5);
+                const coreTopic = words[0] ? words[0].replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, '') : 'Tema Central';
+
+                this.lastGenerated = {
+                    subjectId: document.getElementById('notes-subject-select').value,
+                    topic: coreTopic,
+                    ideas: keyIdeas.length ? keyIdeas : [raw.slice(0, 140)]
+                };
+
+                document.getElementById('notes-output-area').innerHTML = `
+                    <div class="p-3.5 rounded-2xl bg-violet-50 dark:bg-violet-950/50 border border-violet-200 dark:border-violet-800 space-y-1.5">
+                        <div class="font-display font-black text-xs uppercase text-violet-700 dark:text-violet-300">1. Resumen e Ideas Principales</div>
+                        <ul class="list-disc pl-4 space-y-1">
+                            ${this.lastGenerated.ideas.map(i => `<li>${App.escapeHTML(i)}.</li>`).join('')}
+                        </ul>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 space-y-1.5">
+                        <div class="font-display font-black text-xs uppercase text-sky-700 dark:text-sky-300">2. Mapa Conceptual Estructurado</div>
+                        <div class="text-center font-display font-black py-1 px-3 rounded-xl bg-white dark:bg-slate-900 inline-block shadow-sm">[ ${App.escapeHTML(coreTopic)} ]</div>
+                        <div class="pl-4 border-l-2 border-sky-400 space-y-1 mt-1">
+                            ${this.lastGenerated.ideas.map((i, idx) => `<div>↳ <strong>Rama ${idx + 1}:</strong> ${App.escapeHTML(i.slice(0, 85))}...</div>`).join('')}
+                        </div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 space-y-1">
+                        <div class="font-display font-black text-xs uppercase text-emerald-700 dark:text-emerald-300">3. Pregunta de Autoevaluación</div>
+                        <p>¿Cómo explicarías con tus propias palabras la relación entre <strong>${App.escapeHTML(coreTopic)}</strong> y sus ideas clave?</p>
+                    </div>
+                `;
+                App.gainXP(20, this.lastGenerated.subjectId);
+            },
+
+            saveToLibrary() {
+                if (!this.lastGenerated) {
+                    App.toast('Genera primero un resumen para guardarlo.', 'fa-info-circle', 'text-amber-500');
+                    return;
+                }
+                const subj = SUBJECTS_DATA.find(s => s.id === this.lastGenerated.subjectId);
+                App.state.library.unshift({
+                    id: 'lib_' + Date.now(),
+                    title: `Resumen: ${this.lastGenerated.topic}`,
+                    subject: subj ? subj.name : 'General',
+                    type: 'Resumen y Mapa',
+                    content: this.lastGenerated.ideas.join(' • ')
+                });
+                App.save();
+                LibraryEngine.render();
+                App.toast('Resumen guardado en tu Biblioteca Personal', 'fa-bookmark', 'text-emerald-500');
+            }
+        };
+
+        /* =====================================================================
+           TEMPORIZADOR POMODORO Y PLANIFICADOR SEMANAL
+        ===================================================================== */
+        const PomodoroEngine = {
+            seconds: 25 * 60,
+            initialMinutes: 25,
+            mode: 'focus',
+            running: false,
+            interval: null,
+
+            setMode(mode, mins) {
+                clearInterval(this.interval);
+                this.running = false;
+                this.mode = mode;
+                this.initialMinutes = mins;
+                this.seconds = mins * 60;
+                document.getElementById('pomo-start-btn').innerHTML = `<i class="fa-solid fa-play mr-1"></i> Iniciar`;
+                this.updateDisplay();
+            },
+
+            toggle() {
+                if (this.running) {
+                    clearInterval(this.interval);
+                    this.running = false;
+                    document.getElementById('pomo-start-btn').innerHTML = `<i class="fa-solid fa-play mr-1"></i> Reanudar`;
+                } else {
+                    this.running = true;
+                    document.getElementById('pomo-start-btn').innerHTML = `<i class="fa-solid fa-pause mr-1"></i> Pausar`;
+                    this.interval = setInterval(() => {
+                        this.seconds--;
+                        this.updateDisplay();
+                        if (this.seconds <= 0) {
+                            clearInterval(this.interval);
+                            this.running = false;
+                            if (this.mode === 'focus') {
+                                App.state.studyMinutes += this.initialMinutes;
+                                App.save();
+                                App.gainXP(50);
+                                App.toast(`¡Sesión Pomodoro completada! +${this.initialMinutes} min y +50 XP`, 'fa-stopwatch', 'text-teal-500');
+                            }
+                            this.setMode(this.mode, this.initialMinutes);
+                        }
+                    }, 1000);
+                }
+            },
+
+            reset() {
+                this.setMode(this.mode, this.initialMinutes);
+            },
+
+            updateDisplay() {
+                const m = String(Math.floor(this.seconds / 60)).padStart(2, '0');
+                const s = String(this.seconds % 60).padStart(2, '0');
+                document.getElementById('pomo-display').innerText = `${m}:${s}`;
+            },
+
+            renderWeeklyPlan() {
+                const entries = Object.entries(App.state.weeklyPlan);
+                document.getElementById('weekly-planner-grid').innerHTML = entries.map(([day, plan]) => `
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
+                        <div class="font-display font-black text-xs text-teal-600 dark:text-teal-400">${day}</div>
+                        <input type="text" value="${App.escapeHTML(plan)}" onchange="PomodoroEngine.updateDay('${day}', this.value)" class="w-full bg-transparent text-xs font-semibold mt-1 focus:outline-none">
+                    </div>
+                `).join('');
+            },
+
+            updateDay(day, val) {
+                App.state.weeklyPlan[day] = val;
+                App.save();
+            }
+        };
+
+        /* =====================================================================
+           BIBLIOTECA PERSONAL
+        ===================================================================== */
+        const LibraryEngine = {
+            uploadItem(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                if (file.size > 1 * 1024 * 1024) {
+                    App.toast('El archivo supera 1 MB. Elige uno más pequeño.', 'fa-triangle-exclamation', 'text-rose-500');
+                    e.target.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    App.state.library.unshift({
+                        id: 'lib_' + Date.now(),
+                        title: file.name,
+                        subject: 'Archivo Subido',
+                        type: file.type.includes('pdf') ? 'PDF' : file.type.includes('image') ? 'Fotografía' : 'Documento',
+                        content: `Archivo guardado el ${new Date().toLocaleDateString()} (${Math.round(file.size / 1024)} KB).`,
+                        dataUrl: reader.result,
+                        mime: file.type || 'application/octet-stream'
+                    });
+                    App.save();
+                    this.render();
+                    App.toast('Archivo guardado y listo para abrir', 'fa-folder-plus', 'text-cyan-500');
+                    e.target.value = '';
+                };
+                reader.readAsDataURL(file);
+            },
+
+            openItem(id) {
+                const item = App.state.library.find(x => x.id === id);
+                if (!item || !item.dataUrl) return;
+                const link = document.createElement('a');
+                link.href = item.dataUrl;
+                link.download = item.title;
+                link.target = '_blank';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            },
+
+            removeItem(id) {
+                App.state.library = App.state.library.filter(x => x.id !== id);
+                App.save();
+                this.render();
+            },
+
+            render() {
+                document.getElementById('library-items-grid').innerHTML = App.state.library.map(item => `
+                    <div class="study-card p-5 rounded-3xl flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 font-display font-extrabold text-[10px]">${App.escapeHTML(item.type)}</span>
+                                <button onclick="LibraryEngine.removeItem('${item.id}')" class="text-slate-400 hover:text-rose-500 cursor-pointer"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                            </div>
+                            <h3 class="font-display font-black text-base mt-2">${App.escapeHTML(item.title)}</h3>
+                            <p class="text-[11px] font-bold text-slate-400">${App.escapeHTML(item.subject)}</p>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-3">${App.escapeHTML(item.content)}</p>
+                        </div>
+                        ${item.dataUrl ? `<button onclick="LibraryEngine.openItem('${item.id}')" class="w-full py-2 rounded-xl bg-cyan-50 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 text-xs font-extrabold"><i class="fa-solid fa-eye mr-1"></i> Abrir / descargar archivo</button>` : ''}
+                    </div>
+                `).join('');
+            }
+        };
+
+        window.onload = function () {
+            App.init();
+            ExamEngine.renderHistory();
+        };
+    </script>
+</body>
+</html>
